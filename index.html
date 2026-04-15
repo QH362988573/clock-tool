@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>打卡工具</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      text-align: center;
+      color: white;
+      font-size: 28px;
+      margin-bottom: 20px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+
+    .today-status {
+      text-align: center;
+      padding: 16px;
+      background: #f8f9fa;
+      border-radius: 12px;
+      margin-bottom: 24px;
+    }
+
+    .today-status .icon {
+      font-size: 48px;
+      margin-bottom: 8px;
+    }
+
+    .today-status .text {
+      color: #666;
+      font-size: 14px;
+    }
+
+    .clock-btn {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      font-size: 20px;
+      font-weight: bold;
+      cursor: pointer;
+      display: block;
+      margin: 0 auto 24px;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 8px 30px rgba(102, 126, 234, 0.4);
+    }
+
+    .clock-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 12px 40px rgba(102, 126, 234, 0.5);
+    }
+
+    .clock-btn:active {
+      transform: scale(0.98);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .stat-item {
+      text-align: center;
+      padding: 16px 8px;
+      background: #f8f9fa;
+      border-radius: 12px;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: bold;
+      color: #667eea;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    .history-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .clear-btn {
+      font-size: 12px;
+      color: #ff4757;
+      background: none;
+      border: 1px solid #ff4757;
+      padding: 4px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .clear-btn:hover {
+      background: #ff4757;
+      color: white;
+    }
+
+    .history-list {
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      padding: 12px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .history-item:last-child {
+      border-bottom: none;
+    }
+
+    .history-date {
+      font-weight: 600;
+      color: #333;
+      width: 100px;
+    }
+
+    .history-time {
+      color: #888;
+      flex: 1;
+    }
+
+    .history-badge {
+      background: #667eea;
+      color: white;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #888;
+    }
+
+    .empty-state .icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0,0,0,0.8);
+      color: white;
+      padding: 16px 32px;
+      border-radius: 12px;
+      font-size: 16px;
+      z-index: 1000;
+      animation: fadeIn 0.3s ease;
+      pointer-events: none;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1001;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      margin: 20px;
+      max-width: 320px;
+      text-align: center;
+      animation: modalIn 0.2s ease;
+    }
+
+    @keyframes modalIn {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-title {
+      font-size: 18px;
+      margin-bottom: 12px;
+      color: #333;
+    }
+
+    .modal-text {
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .modal-btns {
+      display: flex;
+      gap: 12px;
+    }
+
+    .modal-btns button {
+      flex: 1;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .modal-cancel {
+      background: #f1f1f1;
+      color: #333;
+    }
+
+    .modal-cancel:hover {
+      background: #e0e0e0;
+    }
+
+    .modal-confirm {
+      background: #ff4757;
+      color: white;
+    }
+
+    .modal-confirm:hover {
+      background: #ff3344;
+    }
+  </style>
+</head>
+<body>
+  <h1>📋 打卡工具</h1>
+
+  <div class="container">
+    <div class="card">
+      <div class="today-status" id="todayStatus">
+        <div class="icon" id="statusIcon">⏰</div>
+        <div class="text" id="statusText">今日尚未打卡</div>
+      </div>
+
+      <button class="clock-btn" id="clockBtn">打 卡</button>
+
+      <div class="stats">
+        <div class="stat-item">
+          <div class="stat-value" id="todayCount">0</div>
+          <div class="stat-label">今日打卡</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="totalDays">0</div>
+          <div class="stat-label">总打卡天数</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="streak">0</div>
+          <div class="stat-label">连续打卡</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="history-title">
+        <span>📜 打卡历史</span>
+        <button class="clear-btn" id="clearBtn">清空记录</button>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="empty-state" id="emptyState">
+          <div class="icon">📝</div>
+          <div>暂无打卡记录</div>
+          <div style="font-size:12px;margin-top:8px;">点击上方按钮开始打卡</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 确认清空弹窗 -->
+  <div class="modal" id="clearModal" style="display:none;">
+    <div class="modal-content">
+      <div class="modal-title">⚠️ 确认清空</div>
+      <div class="modal-text">确定要清空所有打卡记录吗？<br>此操作不可恢复！</div>
+      <div class="modal-btns">
+        <button class="modal-cancel" id="cancelClear">取消</button>
+        <button class="modal-confirm" id="confirmClear">确认清空</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'clock_in_records';
+
+    // 检查是否为 Electron 环境
+    const isElectron = typeof window.electronAPI !== 'undefined';
+
+    // 获取今日日期字符串
+    function getToday() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    // 格式化时间
+    function formatTime(timestamp) {
+      const d = new Date(timestamp);
+      const hours = String(d.getHours()).padStart(2, '0');
+      const mins = String(d.getMinutes()).padStart(2, '0');
+      const secs = String(d.getSeconds()).padStart(2, '0');
+      return `${hours}:${mins}:${secs}`;
+    }
+
+    // 格式化日期显示
+    function formatDate(dateStr) {
+      const d = new Date(dateStr);
+      const month = d.getMonth() + 1;
+      const day = d.getDate();
+      const week = ['日','一','二','三','四','五','六'][d.getDay()];
+      return `${month}月${day}日 周${week}`;
+    }
+
+    // 获取记录（兼容 Electron 和浏览器）
+    function getRecords() {
+      if (isElectron) {
+        return window.electronAPI.loadRecords();
+      } else {
+        const data = localStorage.getItem(STORAGE_KEY);
+        return data ? JSON.parse(data) : [];
+      }
+    }
+
+    // 保存记录（兼容 Electron 和浏览器）
+    function saveRecords(records) {
+      if (isElectron) {
+        return window.electronAPI.saveRecords(records);
+      } else {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        return true;
+      }
+    }
+
+    // 打卡
+    function clockIn() {
+      const records = getRecords();
+      const now = new Date();
+      const record = {
+        id: now.getTime(),
+        time: formatTime(now.getTime()),
+        date: getToday()
+      };
+      records.unshift(record);
+      saveRecords(records);
+      showToast('✅ 打卡成功！');
+      updateUI();
+    }
+
+    // 计算连续打卡天数
+    function calculateStreak() {
+      const records = getRecords();
+      if (records.length === 0) return 0;
+
+      const dates = [...new Set(records.map(r => r.date))].sort().reverse();
+      let streak = 0;
+      const today = getToday();
+      let checkDate = today;
+
+      for (const date of dates) {
+        if (date === checkDate) {
+          streak++;
+          const prev = new Date(checkDate);
+          prev.setDate(prev.getDate() - 1);
+          checkDate = prev.toISOString().split('T')[0];
+        } else if (streak === 0 && date === getYesterday()) {
+          streak++;
+          const prev = new Date(date);
+          prev.setDate(prev.getDate() - 1);
+          checkDate = prev.toISOString().split('T')[0];
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    function getYesterday() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    // 获取今日打卡次数
+    function getTodayCount() {
+      const records = getRecords();
+      const today = getToday();
+      return records.filter(r => r.date === today).length;
+    }
+
+    // 获取总打卡天数
+    function getTotalDays() {
+      const records = getRecords();
+      return new Set(records.map(r => r.date)).size;
+    }
+
+    // 显示提示
+    function showToast(message) {
+      const existing = document.querySelector('.toast');
+      if (existing) existing.remove();
+
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = message;
+      document.body.appendChild(toast);
+
+      setTimeout(() => toast.remove(), 2000);
+    }
+
+    // 更新UI
+    function updateUI() {
+      const records = getRecords();
+      const today = getToday();
+      const todayRecords = records.filter(r => r.date === today);
+      const todayCount = todayRecords.length;
+
+      // 更新今日状态
+      const statusEl = document.getElementById('todayStatus');
+      const iconEl = document.getElementById('statusIcon');
+      const textEl = document.getElementById('statusText');
+
+      if (todayCount > 0) {
+        statusEl.classList.add('checked');
+        iconEl.textContent = '✅';
+        textEl.textContent = `今日已打卡 ${todayCount} 次`;
+      } else {
+        statusEl.classList.remove('checked');
+        iconEl.textContent = '⏰';
+        textEl.textContent = '今日尚未打卡';
+      }
+
+      // 更新统计数据
+      document.getElementById('todayCount').textContent = todayCount;
+      document.getElementById('totalDays').textContent = getTotalDays();
+      document.getElementById('streak').textContent = calculateStreak();
+
+      // 更新历史列表
+      const historyList = document.getElementById('historyList');
+      const emptyState = document.getElementById('emptyState');
+
+      if (records.length === 0) {
+        historyList.innerHTML = `
+          <div class="empty-state">
+            <div class="icon">📝</div>
+            <div>暂无打卡记录</div>
+            <div style="font-size:12px;margin-top:8px;">点击上方按钮开始打卡</div>
+          </div>
+        `;
+      } else {
+        // 按日期分组
+        const grouped = {};
+        records.forEach(r => {
+          if (!grouped[r.date]) grouped[r.date] = [];
+          grouped[r.date].push(r);
+        });
+
+        let html = '';
+        const dates = Object.keys(grouped).sort().reverse();
+
+        dates.forEach(date => {
+          html += `<div style="padding:8px 12px;background:#f8f9fa;color:#888;font-size:12px;">${formatDate(date)}</div>`;
+          grouped[date].forEach(r => {
+            const isToday = date === today;
+            html += `
+              <div class="history-item">
+                <div class="history-time">${r.time}</div>
+                ${isToday ? '<span class="history-badge">今日</span>' : ''}
+              </div>
+            `;
+          });
+        });
+
+        historyList.innerHTML = html;
+      }
+    }
+
+    // 清空记录
+    function clearRecords() {
+      saveRecords([]);
+      updateUI();
+      showToast('🗑️ 已清空所有记录');
+      document.getElementById('clearModal').style.display = 'none';
+    }
+
+    // 显示确认弹窗
+    function showClearModal() {
+      document.getElementById('clearModal').style.display = 'flex';
+    }
+
+    // 隐藏确认弹窗
+    function hideClearModal() {
+      document.getElementById('clearModal').style.display = 'none';
+    }
+
+    // 事件绑定
+    document.getElementById('clockBtn').addEventListener('click', clockIn);
+
+    document.getElementById('clearBtn').addEventListener('click', showClearModal);
+
+    document.getElementById('cancelClear').addEventListener('click', hideClearModal);
+
+    document.getElementById('confirmClear').addEventListener('click', clearRecords);
+
+    // 点击弹窗背景关闭
+    document.getElementById('clearModal').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) {
+        hideClearModal();
+      }
+    });
+
+    // ESC 键关闭弹窗
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        hideClearModal();
+      }
+    });
+
+    // 初始化
+    updateUI();
+  </script>
+</body>
+</html>
